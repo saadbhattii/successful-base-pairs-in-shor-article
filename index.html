@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Successful bases in Shor&#39;s algorithm come in pairs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@800&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+/* VOICE  everyday: a personal math note, calm and exact, made for fun
+   IDEA   a clock face with N hours, the place modular arithmetic lives
+   PICTURE a 21-hour dial with every successful base joined to its mirror N - a across the vertical axis
+   COLOUR white ground, black ink, vermilion #ff4a1c accent; night on #120d0b
+   TYPE   Sofia Sans Condensed 800 display + Instrument Sans text
+   LAYOUT title across the top, dial left with abstract and controls right; stacked on phones */
+:root{color-scheme:light;--bg:light-dark(#ffffff,#120d0b);--ink:light-dark(#121212,#f3ece8);--soft:light-dark(#5b5552,#b5aba6);--line:light-dark(#e4dedb,#33292500);--rule:light-dark(#e6e0dd,#2e2421);--acc:#ff4a1c;--tint:light-dark(#fff1ec,#24130d)}
+:root[data-theme]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1.05;text-wrap:balance;margin:0}
+p{margin:0 0 1em}
+a{color:inherit;text-decoration-color:var(--acc);text-underline-offset:3px}
+.scroll,pre{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{border-top:10px solid var(--acc);padding-bottom:12px}
+h1{font-size:clamp(40px,6vw,64px);max-width:16ch}
+.sub{font-size:clamp(18px,2vw,22px);color:var(--soft);margin:12px 0 4px}
+.by{font-size:15px;color:var(--soft);margin:0}
+.src{margin:6px 0 0;font-size:15px}
+.src a{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--ink);font-weight:600}
+.src svg{width:18px;height:18px;flex:none}
+</style>
+<header class="band top">
+  <div class="wrap">
+    <h1>Successful bases in Shor's algorithm come in pairs</h1>
+    <p class="sub">A small symmetry, and what it does to the search range.</p>
+    <p class="by">Saad Bhatti, December 13, 2026</p>
+    <p class="src"><a href="https://github.com/saadbhattii/Shors-Algorithm-Base-Range-Reduction"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6 2 12l6 6M16 6l6 6-6 6M14 4l-4 16"/></svg>Read the preprint on GitHub</a></p>
+  </div>
+</header>
+
+<style>
+.hero{padding-top:8px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.fig{position:relative;height:clamp(340px,44vw,540px)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:13px "Instrument Sans",sans-serif;fill:var(--soft);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.fig text.hot{fill:var(--acc);font-weight:600;font-size:15px}
+.cap{font-size:15px;color:var(--soft);margin-top:8px}
+.abs h2{font-size:32px;margin-bottom:14px}
+.play{background:var(--tint);border-radius:10px;padding:18px;margin-top:20px}
+.play label{font-weight:600;display:block;margin-bottom:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row button,.row input{font:16px "Instrument Sans",sans-serif;min-height:44px;border-radius:8px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);padding:0 14px}
+.row button{cursor:pointer}
+.row button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.row input{width:6.5em}
+.row :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.out{margin:14px 0 0;font-size:18px;line-height:1.45}
+.out b{color:var(--acc)}
+@media(max-width:760px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.fig{height:min(92vw,420px)}}
+</style>
+<style>
+.out .pairs{color:var(--ink);font-weight:600}
+</style>
+<section class="band hero">
+  <div class="wrap">
+    <div>
+      <div class="fig" id="dial" role="img" aria-label="Clock with N positions; each successful base is joined to its mirror N minus a"><svg id="dsvg"></svg></div>
+      <p class="cap" id="cap">Successful bases are drawn in vermilion and joined to their mirror N − a. The dashed line is the mirror. Grey dots are bases that fail; small rings share a factor with N.</p>
+    </div>
+    <div class="abs">
+      <h2>Summary</h2>
+      <p>Shor's algorithm normally picks its base a at random from the whole range 1 &lt; a &lt; N. This article proves that the range can be cut in half in four different ways without lowering the probability that the base is successful.</p>
+      <p>The reason is a symmetry: if a is a successful base, then so is N − a, with the same order (<a href="https://github.com/saadbhattii/Shors-Algorithm-Base-Range-Reduction">Bhatti, 2025</a>). So successful bases come in pairs, and there is always an even number of them. Because N is odd, each pair has one odd and one even base, so odd and even successful bases are equally many. The lower half, the upper half, the odd bases and the even bases each keep exactly one base from every pair.</p>
+      <p><mark>This does not make Shor's algorithm faster.</mark> It is a small structural fact about which bases work, written up for fun and for anyone who likes looking at how Shor's algorithm behaves.</p>
+      <div class="play">
+        <label for="nIn">Try another N</label>
+        <div class="row" id="presets">
+          <button type="button" data-n="15">15</button>
+          <button type="button" data-n="21" aria-pressed="true">21</button>
+          <button type="button" data-n="35">35</button>
+          <input id="nIn" type="number" inputmode="numeric" min="9" max="99" step="2" value="21" aria-label="Odd N between 9 and 99">
+        </div>
+        <p class="out" id="out">21 has 6 successful bases in 3 pairs: {2, 19}, {8, 13}, {10, 11}. 3 are odd and 3 are even.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.toc{display:flex;gap:6px 18px;flex-wrap:wrap;padding-block:14px;border-block:1px solid var(--rule);font-size:15px}
+.toc a{text-decoration:none;color:var(--soft);white-space:nowrap}
+.toc a:hover{color:var(--ink)}
+@media(min-width:900px){.toc{position:sticky;top:0;background:var(--bg);z-index:2}}
+</style>
+<nav class="band" style="padding-block:0">
+  <div class="wrap toc">
+    <a href="#refresher">Shor's algorithm</a><a href="#aim">What this shows</a><a href="#background">Definitions</a><a href="#theorem">The symmetry</a><a href="#consequences">Consequences</a><a href="#example">Worked example</a><a href="#limits">What it does not change</a><a href="#tldr">TL;DR</a><a href="#references">References</a>
+  </div>
+</nav>
+
+<style>
+.body .wrap{max-width:760px}
+.body section{padding-block:28px;border-bottom:1px solid var(--rule)}
+.body section:last-child{border-bottom:0}
+.body h2{font-size:clamp(30px,3.6vw,40px);margin-bottom:16px}
+.disp{margin:18px 0 22px;overflow-x:auto;padding:6px 0}
+ol,ul{padding-left:1.4em;margin:0 0 1em}
+li{margin-bottom:.5em}
+.algo{padding-left:2.8em;margin:4px 0 1.2em}
+.algo li{padding-left:.4em;margin-bottom:.7em}
+.algo li::marker{font-weight:600}
+@media(max-width:600px){.algo{padding-left:2em}}
+table{border-collapse:collapse;width:100%;font-size:16px;margin:4px 0 18px}
+th,td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600}
+.nums th,.nums td{text-align:center;padding:8px 6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nums th:first-child{text-align:left;padding-right:12px}
+.nums .one{color:var(--acc);font-weight:600}
+.body h3{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;font-size:26px;line-height:1.1;margin:26px 0 10px}
+.pow{max-width:520px}
+.steps{display:grid;gap:14px;margin:8px 0 20px}
+.step{border-left:4px solid var(--acc);background:var(--tint);border-radius:0 10px 10px 0;padding:14px 18px}
+.step h4{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;font-size:22px;margin:0 0 6px;line-height:1.1}
+.step p{margin:0 0 .5em}.step p:last-child{margin:0}
+.step .ex{font-variant-numeric:tabular-nums}
+.step .ex::before{content:"For 21: ";font-weight:600;color:var(--acc)}
+.im .katex{font-size:1em}
+.disp.sm .katex{font-size:1em}
+.note{color:var(--soft);font-size:15px}
+mark{background:var(--tint);color:inherit;padding:0 .2em;border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+@media(max-width:600px){table{font-size:14px}th,td{padding:6px 8px 6px 0}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--soft);text-align:left}}
+</style>
+<style>
+tr.win td{background:var(--tint)}
+tr.win td:first-child{font-weight:600;color:var(--acc)}
+.nums td,.nums th{text-align:left}
+</style>
+<main class="band body">
+  <div class="wrap">
+
+    <section id="refresher">
+      <h2>A quick refresher on Shor's algorithm</h2>
+      <p>Shor's algorithm factors a number N, odd and with at least two different prime factors, by turning factoring into finding a cycle (<a href="#ref-shor">Shor, 1997</a>). In simple steps:</p>
+      <ol>
+        <li><strong>Pick a base.</strong> Choose a number a at random from the range 1 &lt; a &lt; N.</li>
+        <li><strong>Check for a lucky guess.</strong> Compute gcd(a, N) on an ordinary computer. If it is bigger than 1, it is already a factor of N, and you are done.</li>
+        <li><strong>Find the cycle.</strong> Otherwise, use a quantum computer to find the order r of a: the smallest r &gt; 0 with a<sup>r</sup> ≡ 1 (mod N). The powers a, a², a³, … repeat with period r. This is the only quantum step, and the expensive one.</li>
+        <li><strong>Check the base.</strong> If r is even and a<sup>r/2</sup> <span class="im" data-tex="\not\equiv">≢</span> −1 (mod N), then gcd(a<sup>r/2</sup> − 1, N) and gcd(a<sup>r/2</sup> + 1, N) are factors of N. Such a base is called <em>successful</em>.</li>
+        <li><strong>Otherwise, try again</strong> with another base.</li>
+      </ol>
+      <p>For example, with N = 21 and a = 2, the powers of 2 modulo 21 are 2, 4, 8, 16, 11, 1, so r = 6. Then 2<sup>3</sup> = 8, and gcd(7, 21) = 7 and gcd(9, 21) = 3 give 21 = 3 × 7.</p>
+    </section>
+
+    <section id="aim">
+      <h2>What this article shows</h2>
+      <p>The base in step 1 is normally drawn from the whole range 1 &lt; a &lt; N. This article proves that the range can be cut in half in four different ways, keeping only the lower half, the upper half, the odd bases or the even bases, without lowering the probability that the base is successful.</p>
+      <p>Everything rests on one symmetry: a base a and its mirror N − a are either both successful or both not. The rest of the article proves this and works out what follows.</p>
+    </section>
+
+    <section id="background">
+      <h2>Definitions</h2>
+      <p>For a base a with gcd(a, N) = 1, the <strong>order</strong> of a modulo N is the smallest positive r with</p>
+      <div class="disp sm" data-tex="a^r \equiv 1 \pmod{N}">a^r ≡ 1 (mod N)</div>
+      <p>A base a with 1 &lt; a &lt; N and gcd(a, N) = 1 is a <strong>successful base</strong> for Shor's algorithm when</p>
+      <div class="disp sm" data-tex="r = \operatorname{ord}_N(a) \text{ is even} \quad\text{and}\quad a^{r/2} \not\equiv -1 \pmod{N}">r = ord_N(a) is even and a^(r/2) ≢ −1 (mod N)</div>
+      <p>Then x = a<sup>r/2</sup> is a square root of 1 other than ±1, and gcd(x − 1, N) and gcd(x + 1, N) are nontrivial factors of N. Throughout, N is odd and has at least two distinct prime factors, as in Shor's algorithm.</p>
+    </section>
+
+    <section id="theorem">
+      <h2>The symmetry</h2>
+      <p>If a is a successful base, then N − a is also a successful base, and both have the same order (<a href="https://github.com/saadbhattii/Shors-Algorithm-Base-Range-Reduction">Bhatti, 2025</a>):</p>
+      <div class="disp sm" data-tex="a \text{ successful} \quad\Longrightarrow\quad N - a \text{ successful}, \qquad \operatorname{ord}_N(N - a) = \operatorname{ord}_N(a)">a successful ⟹ N − a successful, ord_N(N − a) = ord_N(a)</div>
+      <p>The proof only uses one fact: N − a ≡ −a (mod N). Let r be the order of a, which is even because a is successful.</p>
+      <div class="steps">
+        <div class="step">
+          <h4>1. The order of N − a divides r</h4>
+          <p>Since r is even,</p>
+          <div class="disp sm" data-tex="(N-a)^r \equiv (-a)^r = (-1)^r a^r \equiv a^r \equiv 1 \pmod{N}">(N − a)^r ≡ (−a)^r = (−1)^r a^r ≡ a^r ≡ 1 (mod N)</div>
+          <p>So the order of N − a, call it s, divides r.</p>
+        </div>
+        <div class="step">
+          <h4>2. It cannot be smaller than r</h4>
+          <p>Suppose s &lt; r. If s is even, then a<sup>s</sup> = (−a)<sup>s</sup> ≡ 1, which contradicts r being the smallest such power. If s is odd, then (−a)<sup>s</sup> ≡ 1 gives a<sup>s</sup> ≡ −1. Squaring gives a<sup>2s</sup> ≡ 1, so r divides 2s. With s &lt; r, that forces r = 2s, and then a<sup>r/2</sup> = a<sup>s</sup> ≡ −1, which contradicts a being successful. So s = r.</p>
+        </div>
+        <div class="step">
+          <h4>3. N − a passes the second condition</h4>
+          <div class="disp sm" data-tex="(N-a)^{r/2} \equiv (-1)^{r/2}\, a^{r/2} \pmod{N}">(N − a)^(r/2) ≡ (−1)^(r/2) a^(r/2) (mod N)</div>
+          <p>If r/2 is even, this is a<sup>r/2</sup>, which is not −1. If r/2 is odd, this is −a<sup>r/2</sup>, and if that were −1, then a<sup>r/2</sup> ≡ 1, which contradicts r being the order. Either way (N − a)<sup>r/2</sup> <span class="im" data-tex="\not\equiv">≢</span> −1, so N − a is successful.</p>
+        </div>
+      </div>
+      <p>Two remarks complete the picture:</p>
+      <ul>
+        <li><strong>Failures come in pairs too.</strong> Applying the theorem to N − a gives back a = N − (N − a). So if N − a were successful, a would be too: a base fails exactly when its mirror fails.</li>
+        <li><strong>Equal orders are guaranteed only for successful bases.</strong> A failing pair can have different orders. For 21, the base 4 has order 3, while its mirror 17 has order 6, and both fail.</li>
+      </ul>
+    </section>
+
+    <section id="consequences">
+      <h2>Consequences</h2>
+
+      <h3>The number of successful bases is always even</h3>
+      <p>Because N is odd, a and N − a are never the same number. Every successful base therefore has a distinct partner, the bases split into disjoint pairs {a, N − a}, and the total count is even. For 21 there are 6, for 15 there are 6, and for 35 there are 18.</p>
+
+      <h3>Odd and even successful bases are equally many</h3>
+      <p>Because N is odd, a and N − a always have opposite parity: one is odd and the other is even. Each pair contributes one odd and one even successful base, so</p>
+      <div class="disp sm" data-tex="\#\{\text{odd successful bases}\} = \#\{\text{even successful bases}\} = \tfrac{1}{2}\,\#\{\text{successful bases}\}">#{odd successful bases} = #{even successful bases} = ½ #{successful bases}</div>
+
+      <h3>Four ways to halve the search range</h3>
+      <p>A base and its mirror also sit on opposite sides of N/2. So each range below contains exactly one base from every pair, and the same holds for bases that share a factor with N, since gcd(N − a, N) = gcd(a, N). Each range therefore keeps exactly half of the successful bases and half of the usable bases, so a base picked at random from it succeeds with exactly the same probability as one picked from 2 ≤ a ≤ N − 2.</p>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>Range</th><th>Bases</th><th>For N = 21</th><th>Successful bases in it</th></tr></thead>
+        <tbody>
+          <tr><td data-l="Range">Lower half</td><td data-l="Bases">2 to (N − 1)/2</td><td data-l="For N = 21">2 to 10</td><td data-l="Successful">2, 8, 10</td></tr>
+          <tr><td data-l="Range">Upper half</td><td data-l="Bases">(N + 1)/2 to N − 2</td><td data-l="For N = 21">11 to 19</td><td data-l="Successful">11, 13, 19</td></tr>
+          <tr><td data-l="Range">Odd bases</td><td data-l="Bases">3, 5, …, N − 2</td><td data-l="For N = 21">3, 5, …, 19</td><td data-l="Successful">11, 13, 19</td></tr>
+          <tr><td data-l="Range">Even bases</td><td data-l="Bases">2, 4, …, N − 3</td><td data-l="For N = 21">2, 4, …, 18</td><td data-l="Successful">2, 8, 10</td></tr>
+        </tbody>
+      </table></div>
+      <p>The ranges stop at N − 2 for a reason. The base N − 1 ≡ −1 has order 2 and (N − 1)<sup>1</sup> ≡ −1, so it always fails, and its mirror is 1, which is not a base at all. Since N − 1 never succeeds, leaving it out of the ranges loses nothing.</p>
+
+      <h3>Never try both a and N − a</h3>
+      <p>If a fails, N − a fails too, so there is no point trying it. If a succeeds, N − a gives nothing new: (N − a)<sup>r/2</sup> ≡ ±a<sup>r/2</sup>, so its two gcds are the same two factors, possibly in the other order. Once one base of a pair has been tried, its mirror can be skipped.</p>
+
+    </section>
+
+    <section id="example">
+      <h2>Worked example: N = 21</h2>
+      <p>Of the bases 2 to 19, the eight that share a factor with 21 (3, 6, 7, 9, 12, 14, 15, 18) are not usable. The other ten are:</p>
+      <div class="scroll"><table class="stack nums">
+        <thead><tr><th>a</th><th>Order r</th><th>a<sup>r/2</sup> mod 21</th><th>Successful?</th><th>Why</th><th>Mirror N − a</th></tr></thead>
+        <tbody>
+          <tr class="win"><td data-l="a">2</td><td data-l="Order r">6</td><td data-l="a^(r/2) mod 21">8</td><td data-l="Successful?">yes</td><td data-l="Why">gcd(7, 21) = 7, gcd(9, 21) = 3</td><td data-l="Mirror N − a">19</td></tr>
+          <tr><td data-l="a">4</td><td data-l="Order r">3</td><td data-l="a^(r/2) mod 21">–</td><td data-l="Successful?">no</td><td data-l="Why">odd order</td><td data-l="Mirror N − a">17</td></tr>
+          <tr><td data-l="a">5</td><td data-l="Order r">6</td><td data-l="a^(r/2) mod 21">20</td><td data-l="Successful?">no</td><td data-l="Why">equals −1 (that is, 20)</td><td data-l="Mirror N − a">16</td></tr>
+          <tr class="win"><td data-l="a">8</td><td data-l="Order r">2</td><td data-l="a^(r/2) mod 21">8</td><td data-l="Successful?">yes</td><td data-l="Why">gcd(7, 21) = 7, gcd(9, 21) = 3</td><td data-l="Mirror N − a">13</td></tr>
+          <tr class="win"><td data-l="a">10</td><td data-l="Order r">6</td><td data-l="a^(r/2) mod 21">13</td><td data-l="Successful?">yes</td><td data-l="Why">gcd(12, 21) = 3, gcd(14, 21) = 7</td><td data-l="Mirror N − a">11</td></tr>
+          <tr class="win"><td data-l="a">11</td><td data-l="Order r">6</td><td data-l="a^(r/2) mod 21">8</td><td data-l="Successful?">yes</td><td data-l="Why">gcd(7, 21) = 7, gcd(9, 21) = 3</td><td data-l="Mirror N − a">10</td></tr>
+          <tr class="win"><td data-l="a">13</td><td data-l="Order r">2</td><td data-l="a^(r/2) mod 21">13</td><td data-l="Successful?">yes</td><td data-l="Why">gcd(12, 21) = 3, gcd(14, 21) = 7</td><td data-l="Mirror N − a">8</td></tr>
+          <tr><td data-l="a">16</td><td data-l="Order r">3</td><td data-l="a^(r/2) mod 21">–</td><td data-l="Successful?">no</td><td data-l="Why">odd order</td><td data-l="Mirror N − a">5</td></tr>
+          <tr><td data-l="a">17</td><td data-l="Order r">6</td><td data-l="a^(r/2) mod 21">20</td><td data-l="Successful?">no</td><td data-l="Why">equals −1 (that is, 20)</td><td data-l="Mirror N − a">4</td></tr>
+          <tr class="win"><td data-l="a">19</td><td data-l="Order r">6</td><td data-l="a^(r/2) mod 21">13</td><td data-l="Successful?">yes</td><td data-l="Why">gcd(12, 21) = 3, gcd(14, 21) = 7</td><td data-l="Mirror N − a">2</td></tr>
+        </tbody>
+      </table></div>
+      <p>The six successful bases pair up as {2, 19}, {8, 13} and {10, 11}, and each pair shares its order: 6, 2 and 6. Three of them are odd (11, 13, 19) and three are even (2, 8, 10). The failing bases pair up too: {4, 17} and {5, 16}. All six successful bases give 21 = 3 × 7.</p>
+    </section>
+
+    <section id="limits">
+      <h2>What it does not change</h2>
+      <p>Restricting the range halves the number of bases to choose from, but also halves the number of successful ones, so the probability that a random base succeeds is not lowered, and Shor's algorithm needs no more tries than before. <mark>Nothing changes in the quantum part, the order finding, which is where all of the algorithm's cost lies.</mark></p>
+      <p>Where the symmetry helps is in understanding which bases work, and in any search that goes through the bases one by one: half of them can be skipped, and after trying a base, its mirror never needs to be tried.</p>
+      <p>The group theory behind it is standard. To the best of my search, the symmetry has not been stated explicitly in the literature on Shor's algorithm, so the preprint offers it as a clarification of an implicit but useful observation (<a href="https://github.com/saadbhattii/Shors-Algorithm-Base-Range-Reduction">Bhatti, 2025</a>).</p>
+    </section>
+
+    <section id="tldr">
+      <h2>TL;DR</h2>
+      <p>Shor's algorithm normally picks its base from 1 &lt; a &lt; N. If a works as a base, so does N − a, with the same order. So successful bases come in pairs, there is always an even number of them, half are odd and half are even, and the base can be picked from just the lower half, the upper half, the odd bases or the even bases without lowering the probability of success. It does not make Shor's algorithm faster, but it is a neat piece of structure, and it means one base from each pair is always enough.</p>
+    </section>
+
+    <section id="references">
+      <h2>References</h2>
+      <ol class="note">
+        <li id="ref-shor">P. W. Shor, Polynomial-time algorithms for prime factorization and discrete logarithms on a quantum computer, SIAM J. Comput. 26, 1484 (1997).</li>
+        <li>M. S. Bhatti, <a href="https://github.com/saadbhattii/Shors-Algorithm-Base-Range-Reduction">Shor's Algorithm Base Range Reduction: Symmetry of Successful Bases</a>, preprint (2025).</li>
+      </ol>
+    </section>
+
+  </div>
+</main>
+
+<style>
+footer{border-top:10px solid var(--acc);color:var(--soft);font-size:15px}
+</style>
+<footer class="band"><div class="wrap">A small symmetry, written up for fun. No claims of speedup. Preprint on GitHub: <a href="https://github.com/saadbhattii/Shors-Algorithm-Base-Range-Reduction">saadbhattii/Shors-Algorithm-Base-Range-Reduction</a>.</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script>
+{
+  const gcd = (a, b) => { while (b) { [a, b] = [b, a % b]; } return a; };
+  const order = (a, N) => { let r = 1, x = a % N; while (x !== 1) { x = x * a % N; r++; } return r; };
+  const pw = (a, e, N) => { let r = 1; for (let i = 0; i < e; i++) r = r * a % N; return r; };
+  const successful = N => {
+    const s = new Map();
+    for (let a = 2; a < N; a++) {
+      if (gcd(a, N) !== 1) continue;
+      const r = order(a, N);
+      if (r % 2 === 0 && pw(a, r / 2, N) !== N - 1) s.set(a, r);
+    }
+    return s;
+  };
+
+  if (window.katex) {
+    for (const el of document.querySelectorAll('.im[data-tex]')) {
+      try { katex.render(el.dataset.tex, el, { displayMode: false, throwOnError: false }); } catch (e) {}
+    }
+    for (const el of document.querySelectorAll('.disp[data-tex]')) {
+      try { katex.render(el.dataset.tex, el, { displayMode: true, throwOnError: false }); } catch (e) {}
+    }
+  }
+
+  const svg = document.getElementById('dsvg');
+  const fig = document.getElementById('dial');
+  const out = document.getElementById('out');
+  const nIn = document.getElementById('nIn');
+  let N = 21;
+
+  const draw = () => {
+    const W = fig.clientWidth, H = fig.clientHeight;
+    if (!W || !H) return;
+    const cx = W / 2, cy = H / 2;
+    const R = Math.min(W, H) / 2 - (N > 40 ? 26 : 32);
+    const pt = (k, r) => { const t = -Math.PI / 2 + 2 * Math.PI * k / N; return [cx + r * Math.cos(t), cy + r * Math.sin(t)]; };
+    const good = successful(N);
+    let s = '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="none" stroke="var(--rule)" stroke-width="1.5"/>';
+    s += '<line x1="' + cx + '" y1="' + (cy - R - 12) + '" x2="' + cx + '" y2="' + (cy + R + 12) + '" stroke="var(--soft)" stroke-width="1.2" stroke-dasharray="5 5"/>';
+    for (const a of good.keys()) {
+      if (a > N / 2) continue;
+      const [x1, y1] = pt(a, R), [x2, y2] = pt(N - a, R);
+      s += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="var(--acc)" stroke-width="3" stroke-linecap="round"/>';
+    }
+    const every = N <= 40 ? 1 : (W < 520 ? 10 : 5);
+    for (let k = 0; k < N; k++) {
+      const hot = good.has(k), usable = k > 0 && gcd(k, N) === 1;
+      const [x, y] = pt(k, R);
+      if (hot) s += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="5.5" fill="var(--acc)"/>';
+      else if (usable) s += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3" fill="var(--soft)"/>';
+      else s += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3" fill="var(--bg)" stroke="var(--soft)" stroke-width="1.2"/>';
+      if (hot || k % every === 0) {
+        const [lx, ly] = pt(k, R + (N > 40 ? 15 : 19));
+        s += '<text class="' + (hot ? 'hot' : '') + '" x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="middle" dominant-baseline="central">' + k + '</text>';
+      }
+    }
+    svg.innerHTML = s;
+  };
+
+  const explain = () => {
+    if (N % 2 === 0) { out.textContent = N + ' is even. The symmetry needs an odd N, and Shor\'s algorithm is only used on odd N.'; return; }
+    const good = successful(N);
+    if (!good.size) { out.textContent = N + ' has no successful bases, so it is a prime or a prime power.'; return; }
+    const pairs = [...good.keys()].filter(a => a < N / 2).sort((x, y) => x - y).map(a => '{' + a + ', ' + (N - a) + '}');
+    const odd = [...good.keys()].filter(a => a % 2).length;
+    const shown = pairs.length > 6 ? pairs.slice(0, 6).join(', ') + ' and ' + (pairs.length - 6) + ' more' : pairs.join(', ');
+    out.textContent = N + ' has ' + good.size + ' successful bases in ' + pairs.length + ' pairs: ' + shown + '. ' + odd + ' are odd and ' + (good.size - odd) + ' are even.';
+  };
+
+  const setN = n => {
+    n = Math.round(Number(n));
+    if (!Number.isFinite(n) || n < 9 || n > 99) return;
+    N = n; nIn.value = n;
+    for (const b of document.querySelectorAll('#presets button')) b.setAttribute('aria-pressed', String(Number(b.dataset.n) === n));
+    explain(); draw();
+  };
+
+  document.getElementById('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setN(b.dataset.n); });
+  nIn.addEventListener('change', () => setN(nIn.value));
+  nIn.addEventListener('keydown', e => { if (e.key === 'Enter') setN(nIn.value); });
+
+  const ro = new ResizeObserver(draw);
+  ro.observe(fig);
+  explain(); draw();
+}
+</script>
+</body>
+</html>
